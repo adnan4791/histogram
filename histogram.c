@@ -4,7 +4,7 @@
 #include <pthread.h>
 #include <sched.h>
 #include <omp.h>
-#define N 100000000  // Size of the data array
+#define N 1000000  // Size of the data array
 
 static void bind_thread_to_cpu(int cpu_id) {
     cpu_set_t cpuset;
@@ -32,22 +32,7 @@ int main() {
     }
 
     // compute histogram in parallel without race condition
-    #pragma omp parallel
-    {
-        int local_histogram[100] = {0};
-
-        #pragma omp for nowait
-        for (i = 0; i < N; i++) {
-            local_histogram[data[i]]++;
-        }
-
-        #pragma omp critical
-        {
-            for (int j = 0; j < 100; j++) {
-                histogram[j] += local_histogram[j];
-            }
-        }
-    }
+    
 
     // Bind the first parallel region to CPUs 0..3
     #pragma omp parallel num_threads(4)
@@ -72,7 +57,22 @@ int main() {
             Big_histogram[data[i]]++;
         }
     }
+    #pragma omp parallel
+    {
+        int local_histogram[100] = {0};
 
+        #pragma omp for nowait
+        for (i = 0; i < N; i++) {
+            local_histogram[data[i]]++;
+        }
+
+        #pragma omp critical
+        {
+            for (int j = 0; j < 100; j++) {
+                histogram[j] += local_histogram[j];
+            }
+        }
+    }
     // compute and print lost update for Big_cpu and Little_cpu
     int total_big = 0;
     int total_little = 0;

@@ -11,7 +11,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <arm_neon.h>
-#define N 10000000  // Size of the data array
+#define N 100000000  // Size of the data array
 
 static long
 perf_event_open(struct perf_event_attr *hw_event, pid_t pid,
@@ -246,6 +246,7 @@ int main(int argc, char *argv[]) {
         FILE *f = fopen(CSV_FILENAME, "r");
         int need_header = 0;
         if (!f) {
+            
             need_header = 1;
         } else {
             fclose(f);
@@ -254,7 +255,7 @@ int main(int argc, char *argv[]) {
         f = fopen(CSV_FILENAME, "a");
         if (f) {
             if (need_header) {
-                fprintf(f, "mode,event,target_lost,miss_ratio\n");
+                fprintf(f, "mode,event,target_lost,measured\n");
             }
             fprintf(f, "%d,%s,%d,%.6f\n", mode, event_name, target_lost, miss_ratio);
             fclose(f);
