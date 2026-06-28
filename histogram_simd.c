@@ -11,7 +11,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <arm_neon.h>
-#define N 100000000  // Size of the data array
+#define N 10000000  // Size of the data array
 
 static long
 perf_event_open(struct perf_event_attr *hw_event, pid_t pid,
@@ -135,10 +135,11 @@ int main(int argc, char *argv[]) {
             if (fd_ref >= 0) read(fd_ref, &counts[1], sizeof(long long));
 
             //#pragma omp critical
-            {
-                for (int k = 0; k < 100; k++) {
+            for (int k = 0; k < 100; k++) {
                     Little_histogram[k] += local_histogram[k];
                 }
+            #pragma omp critical
+            {
                 perf_totals[0] += counts[0];
                 perf_totals[1] += counts[1];
             }
@@ -183,18 +184,18 @@ int main(int argc, char *argv[]) {
                 if (end > N) end = N;
                 accumulate_histogram_neon(data, i, end, local_histogram);
             }
+            for (int k = 0; k < 100; k++) {
+                    Big_histogram[k] += local_histogram[k];
+            }
 
             if (fd_miss >= 0) ioctl(fd_miss, PERF_EVENT_IOC_DISABLE, 0);
             if (fd_ref >= 0) ioctl(fd_ref, PERF_EVENT_IOC_DISABLE, 0);
 
             if (fd_miss >= 0) read(fd_miss, &counts[0], sizeof(long long));
             if (fd_ref >= 0) read(fd_ref, &counts[1], sizeof(long long));
-
-            //#pragma omp critical
+            
+            #pragma omp critical
             {
-                for (int k = 0; k < 100; k++) {
-                    Big_histogram[k] += local_histogram[k];
-                }
                 perf_totals[0] += counts[0];
                 perf_totals[1] += counts[1];
             }
@@ -268,5 +269,5 @@ int main(int argc, char *argv[]) {
     free(Big_histogram);
     free(Little_histogram);
     free(histogram);
-    return 1;
+    return 0;
 }
